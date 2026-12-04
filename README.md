@@ -6,10 +6,14 @@
 
 ## ✨ Key Features
 
-- **Responsive Frontend UI**: Mobile-first layouts across the feed, navigation bar, restaurant menu & table booking modal, cart drawer, auth views, and seller dashboard (including adaptive card/table views for reservations on mobile vs. desktop).
-- **Authenticated Cart Checkout**: Guests can browse restaurants and add items to their cart, while placing an order from the cart requires logging in or signing up first (preserving cart items across sign-in).
+- **All-Device Responsive UI**: Mobile-first layouts across the feed, navigation bar, hero banner, filter bar, restaurant menu & table booking modal, cart drawer, auth views, and seller dashboard (including adaptive card/table views for reservations on mobile vs. desktop).
+- **MongoDB Atlas Cloud Database**: Full end-to-end persistence for users, restaurants, menus, orders, table bookings, and reviews via Mongoose and MongoDB Atlas (`backend/.env`).
+- **Live Order Tracker & Order History**:
+  - **Customer Portal (`CustomerOrdersModal.jsx`)**: Real-time 5-step order tracker (`Placed` → `Accepted` → `Preparing` → `Out for Delivery` → `Delivered`) that auto-updates from the seller's actions, plus an **Order History** tab with status filters (`All`, `Delivered`, `Cancelled`).
+  - **Seller Portal (`SellerDashboard.jsx`)**: Interactive **Live Kitchen Orders** tab (`Accept`, `Start Prep`, `Dispatch`, `Mark Completed`) and a dedicated **Order History** tab (`Delivered` / `Cancelled` with **Reopen Order**), plus live revenue & order analytics.
+- **Dynamic Restaurant & Delicacy Onboarding**: Newly registered restaurant partners automatically receive starter delicacies, sample orders, and table reservations in MongoDB and appear immediately on the buyer home feed.
+- **Authenticated Cart Checkout & Table Booking**: Guests can browse restaurants and add items to their cart, while placing an order or reserving a table requires logging in or signing up first (preserving cart items across sign-in).
 - **Theme Switcher**: Supports `dark`, `light`, and `valentine` visual themes persisted in `localStorage`.
-- **Role-Based Portals**: Separate buyer experience (delivery, dining out, nightlife, table booking, coupons) and seller portal (`SellerDashboard.jsx`) for managing live orders, menu stock, table reservations, and analytics.
 
 ---
 
@@ -49,11 +53,14 @@ HungryBeer/
 │   │   └── errorHandler.js        # Mongoose & API error formatter
 │   ├── data/                      # Database seed script
 │   │   └── seedData.js
+│   ├── utils/                     # Starter data seeding for new sellers
+│   │   └── seedSellerStarterData.js
+│   ├── .env                       # MongoDB Atlas URI, JWT & server config
 │   ├── server.js                  # Express application entry point (Port 5001)
 │   └── package.json
 │
 ├── src/                           # React Frontend (Vite + Tailwind CSS)
-│   ├── components/                # Modular UI components
+│   ├── components/                # Modular UI components (Navbar, CartDrawer, CustomerOrdersModal, etc.)
 │   ├── pages/                     # Dedicated views
 │   │   ├── AuthPage.jsx           # Dedicated Login & Sign-up page
 │   │   └── SellerDashboard.jsx    # Dedicated Seller Partner & Taproom portal
@@ -67,20 +74,31 @@ HungryBeer/
 
 ## 🚀 Running the MERN Stack
 
-### 1. Start the Backend API (Port 5001)
+### 1. Configure Environment (`backend/.env`)
+Ensure `backend/.env` contains your MongoDB Atlas (or local MongoDB) connection string and JWT settings:
+```env
+PORT=5001
+NODE_ENV=development
+MONGO_URI=mongodb+srv://<username>:<password>@<cluster>.mongodb.net/hungrybeer?retryWrites=true&w=majority
+JWT_SECRET=your_jwt_secret
+JWT_EXPIRE=30d
+```
+*(Optional for deployed frontends: set `VITE_API_URL` in the root `.env` to point to your hosted backend API URL; defaults to `http://localhost:5001/api`.)*
+
+### 2. Start the Backend API (Port 5001)
 ```bash
 cd backend
 npm install
 node server.js
 ```
 
-### 2. Seed Database (Optional)
+### 3. Seed Database (Optional)
 ```bash
 cd backend
 npm run seed
 ```
 
-### 3. Start the Frontend (Port 5173)
+### 4. Start the Frontend (Port 5173)
 ```bash
 npm install
 npm run dev
