@@ -1,6 +1,12 @@
+const envApiUrl = import.meta.env.VITE_API_URL;
+const isRunningOnLocalhost =
+  typeof window !== 'undefined' &&
+  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+
 const API_BASE =
-  import.meta.env.VITE_API_URL ||
-  (import.meta.env.PROD ? 'https://hungrybeer.onrender.com/api' : 'http://localhost:5001/api');
+  !isRunningOnLocalhost && (!envApiUrl || envApiUrl.includes('localhost'))
+    ? 'https://hungrybeer.onrender.com/api'
+    : envApiUrl || 'http://localhost:5001/api';
 
 const getToken = () => localStorage.getItem('hungrybeer_token');
 
