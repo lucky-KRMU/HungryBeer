@@ -8,6 +8,23 @@ const API_BASE =
     ? 'https://hungrybeer.onrender.com/api'
     : envApiUrl || 'http://localhost:5001/api';
 
+const RENDER_WAKE_MESSAGE =
+  'Unable to reach the server. The backend is hosted on Render and may take up to 60s to reboot and connect. Please try again shortly.';
+
+const notifyBackendError = (message = RENDER_WAKE_MESSAGE) => {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(
+      new CustomEvent('hb:backend-error', { detail: { message } })
+    );
+  }
+};
+
+const notifyBackendOk = () => {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('hb:backend-ok'));
+  }
+};
+
 const getToken = () => localStorage.getItem('hungrybeer_token');
 
 export const setAuthToken = (token) => {
@@ -31,11 +48,25 @@ const request = async (endpoint, options = {}) => {
       ...options,
       headers,
     });
+
+    if (res.status >= 502) {
+      notifyBackendError();
+      return { success: false, isNetworkError: true, message: RENDER_WAKE_MESSAGE };
+    }
+
+    const contentType = res.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) {
+      notifyBackendError();
+      return { success: false, isNetworkError: true, message: RENDER_WAKE_MESSAGE };
+    }
+
     const data = await res.json();
+    notifyBackendOk();
     return data;
   } catch (error) {
     console.warn(`[API Network Error on ${endpoint}]:`, error.message);
-    return { success: false, message: error.message };
+    notifyBackendError();
+    return { success: false, isNetworkError: true, message: RENDER_WAKE_MESSAGE };
   }
 };
 

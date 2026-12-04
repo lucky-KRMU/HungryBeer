@@ -11,6 +11,7 @@ import CartDrawer from './components/CartDrawer';
 import OrderSuccessModal from './components/OrderSuccessModal';
 import AuthModal from './components/AuthModal';
 import CustomerOrdersModal from './components/CustomerOrdersModal';
+import BackendStatusToast from './components/BackendStatusToast';
 import AuthPage from './pages/AuthPage';
 import SellerDashboard from './pages/SellerDashboard';
 import Footer from './components/Footer';
@@ -322,21 +323,24 @@ export default function App() {
   // Dedicated Login / Sign-up Page
   if (currentPage === 'login' || currentPage === 'signup') {
     return (
-      <AuthPage
-        initialMode={currentPage}
-        onBackToHome={() => navigateTo('home')}
-        theme={theme}
-        setTheme={setTheme}
-        onLoginSuccess={(userData) => {
-          setUser(userData);
-          // Sellers go directly to their portal; buyers stay on home
-          if (userData.role === 'seller') {
-            navigateTo('seller');
-          } else {
-            navigateTo('home');
-          }
-        }}
-      />
+      <>
+        <AuthPage
+          initialMode={currentPage}
+          onBackToHome={() => navigateTo('home')}
+          theme={theme}
+          setTheme={setTheme}
+          onLoginSuccess={(userData) => {
+            setUser(userData);
+            // Sellers go directly to their portal; buyers stay on home
+            if (userData.role === 'seller') {
+              navigateTo('seller');
+            } else {
+              navigateTo('home');
+            }
+          }}
+        />
+        <BackendStatusToast />
+      </>
     );
   }
 
@@ -354,16 +358,19 @@ export default function App() {
       return null;
     }
     return (
-      <SellerDashboard 
-        user={user} 
-        theme={theme}
-        setTheme={setTheme}
-        onLogout={() => {
-          setUser(null);
-          setAuthToken(null);
-          navigateTo('home');
-        }} 
-      />
+      <>
+        <SellerDashboard 
+          user={user} 
+          theme={theme}
+          setTheme={setTheme}
+          onLogout={() => {
+            setUser(null);
+            setAuthToken(null);
+            navigateTo('home');
+          }} 
+        />
+        <BackendStatusToast />
+      </>
     );
   }
 
@@ -582,6 +589,8 @@ export default function App() {
 
       {/* 9. Mega Footer */}
       <Footer theme={theme} />
+
+      <BackendStatusToast />
 
     </div>
   );
