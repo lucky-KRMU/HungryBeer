@@ -25,7 +25,7 @@ export default function FilterBar({
   onResetAll
 }) {
   return (
-    <div className="py-4 border-b border-zinc-800/80 bg-[#0d0f12] sticky top-20 z-30 shadow-md">
+    <div className="py-3 sm:py-4 border-b border-zinc-800/80 bg-[#0d0f12] md:sticky md:top-20 z-30 shadow-md">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
           

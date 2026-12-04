@@ -25,9 +25,9 @@ export default function RestaurantCard({
 
         {/* Offer Ribbon (Zomato style in red/amber) */}
         {restaurant.offer && (
-          <div className="absolute bottom-3 left-3 bg-gradient-to-r from-red-600 to-amber-600 text-white text-xs font-black px-2.5 py-1 rounded-md shadow-md flex items-center gap-1">
-            <Flame className="w-3.5 h-3.5 fill-current" />
-            <span>{restaurant.offer}</span>
+          <div className="absolute bottom-3 left-3 max-w-[calc(100%-1.5rem)] bg-gradient-to-r from-red-600 to-amber-600 text-white text-[11px] sm:text-xs font-black px-2.5 py-1 rounded-md shadow-md flex items-center gap-1">
+            <Flame className="w-3.5 h-3.5 fill-current shrink-0" />
+            <span className="truncate">{restaurant.offer}</span>
           </div>
         )}
 
@@ -43,11 +43,11 @@ export default function RestaurantCard({
         </button>
 
         {/* Delivery Time Badge */}
-        <div className="absolute top-3 left-3 bg-black/75 backdrop-blur-md border border-zinc-700/60 text-white text-[11px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1 shadow">
-          <Clock className="w-3 h-3 text-amber-400" />
-          <span>{restaurant.deliveryTime}</span>
-          <span className="text-zinc-400">•</span>
-          <span className="text-zinc-300">{restaurant.distance}</span>
+        <div className="absolute top-3 left-3 max-w-[calc(100%-4rem)] bg-black/75 backdrop-blur-md border border-zinc-700/60 text-white text-[11px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1 shadow">
+          <Clock className="w-3 h-3 text-amber-400 shrink-0" />
+          <span className="truncate">{restaurant.deliveryTime}</span>
+          <span className="text-zinc-400 shrink-0">•</span>
+          <span className="text-zinc-300 shrink-0">{restaurant.distance}</span>
         </div>
       </div>
 
@@ -56,7 +56,7 @@ export default function RestaurantCard({
         <div>
           {/* Header row with name and rating badge */}
           <div className="flex items-start justify-between gap-2">
-            <div className="flex items-center gap-1.5 flex-1">
+            <div className="flex items-center gap-1.5 flex-1 min-w-0">
               <h3 className="font-extrabold text-base sm:text-lg text-white group-hover:text-amber-400 transition-colors truncate">
                 {restaurant.name}
               </h3>
@@ -75,11 +75,11 @@ export default function RestaurantCard({
           </div>
 
           {/* Cuisines & Price for two */}
-          <div className="mt-1 flex items-center justify-between text-xs text-zinc-400">
-            <p className="truncate max-w-[200px]">
+          <div className="mt-1 flex items-center justify-between gap-2 text-xs text-zinc-400">
+            <p className="truncate min-w-0 flex-1">
               {restaurant.cuisines.join(', ')}
             </p>
-            <span className="font-semibold text-zinc-300">
+            <span className="font-semibold text-zinc-300 shrink-0">
               ₹{restaurant.priceForTwo} for two
             </span>
           </div>
@@ -98,8 +98,8 @@ export default function RestaurantCard({
         </div>
 
         {/* Featured dish footer bar */}
-        <div className="mt-3.5 pt-3 border-t border-zinc-800 flex items-center justify-between text-xs">
-          <div className="flex items-center gap-1.5 text-zinc-400 truncate max-w-[200px]">
+        <div className="mt-3.5 pt-3 border-t border-zinc-800 flex items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-1.5 text-zinc-400 truncate min-w-0 flex-1">
             <Utensils className="w-3.5 h-3.5 text-amber-400 shrink-0" />
             <span className="truncate italic">{restaurant.featuredDish}</span>
           </div>

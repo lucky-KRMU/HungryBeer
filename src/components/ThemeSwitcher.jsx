@@ -47,7 +47,7 @@ export default function ThemeSwitcher({ theme = 'dark', setTheme }) {
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all border ${
+        className={`flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-xs font-bold transition-all border ${
           theme === 'valentine'
             ? 'bg-rose-950/60 border-rose-500/50 text-rose-200 hover:bg-rose-900/60 shadow-lg shadow-rose-900/30'
             : theme === 'light'
@@ -64,7 +64,7 @@ export default function ThemeSwitcher({ theme = 'dark', setTheme }) {
       </button>
 
       {isOpen && (
-        <div className={`absolute right-0 top-full mt-2 w-56 rounded-2xl p-1.5 shadow-2xl border z-50 animate-in fade-in zoom-in-95 duration-150 ${
+        <div className={`absolute right-0 top-full mt-2 w-56 max-w-[calc(100vw-2rem)] rounded-2xl p-1.5 shadow-2xl border z-50 animate-in fade-in zoom-in-95 duration-150 ${
           theme === 'valentine'
             ? 'bg-[#220718] border-rose-800/80 text-rose-100 shadow-rose-950/80'
             : theme === 'light'

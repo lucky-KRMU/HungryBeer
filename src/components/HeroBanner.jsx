@@ -225,8 +225,8 @@ export default function HeroBanner({ onSelectOffer, activeTab, theme }) {
       }`}></div>
 
       {/* Main Slide Content */}
-      <div className="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8 relative z-10">
-        <div className="flex flex-col md:flex-row items-center justify-between gap-6 min-h-[280px]">
+      <div className="max-w-7xl mx-auto py-6 sm:py-8 px-4 sm:px-6 lg:px-8 relative z-10">
+        <div className="flex flex-col md:flex-row items-center justify-between gap-6 md:min-h-[280px]">
           
           {/* Left Text Column */}
           <div className="max-w-2xl text-center md:text-left flex-1 animate-in fade-in duration-300 key={slide.id}">
@@ -248,7 +248,7 @@ export default function HeroBanner({ onSelectOffer, activeTab, theme }) {
             </div>
 
             {/* Headline */}
-            <h1 className={`text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight leading-tight font-['Cabinet_Grotesk',sans-serif] ${
+            <h1 className={`text-2xl sm:text-4xl lg:text-5xl font-black tracking-tight leading-tight font-['Cabinet_Grotesk',sans-serif] ${
               isLight ? 'text-slate-900' : 'text-white'
             }`}>
               {slide.title} <br className="hidden sm:inline" />
@@ -309,12 +309,12 @@ export default function HeroBanner({ onSelectOffer, activeTab, theme }) {
               <div className={`text-2xl font-black ${isLight ? 'text-slate-900' : 'text-white'}`}>
                 {slide.offer}
               </div>
-              <p className={`text-xs mt-0.5 max-w-[220px] ${isLight ? 'text-slate-600' : 'text-zinc-400'}`}>
+              <p className={`text-xs mt-0.5 md:max-w-[220px] ${isLight ? 'text-slate-600' : 'text-zinc-400'}`}>
                 {slide.offerSub}
               </p>
 
               {/* Coupon Box */}
-              <div className={`mt-4 flex items-center justify-between gap-3 p-2 rounded-xl border border-dashed ${
+              <div className={`mt-4 flex flex-wrap items-center justify-between gap-2 sm:gap-3 p-2 rounded-xl border border-dashed ${
                 isValentine
                   ? 'bg-rose-950/60 border-rose-500/50'
                   : isLight
