@@ -16,7 +16,7 @@ export const protect = async (req, res, next) => {
   }
 
   try {
-    const secret = process.env.JWT_SECRET || 'hungrybeer_secret_jwt_key_2026_super_secure';
+    const secret = process.env.JWT_SECRET;
     const decoded = jwt.verify(token, secret);
     req.user = await User.findById(decoded.id).select('-password');
     if (!req.user) {
