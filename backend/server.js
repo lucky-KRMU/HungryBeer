@@ -9,7 +9,7 @@ import buyerRoutes from './routes/buyerRoutes.js';
 import sellerRoutes from './routes/sellerRoutes.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
-dotenv.config();
+dotenv.config({ path: new URL('./.env', import.meta.url).pathname });
 connectDB();
 
 const app = express();

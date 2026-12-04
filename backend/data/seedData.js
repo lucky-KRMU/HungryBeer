@@ -6,7 +6,7 @@ import MenuItem from '../models/MenuItem.js';
 import Order from '../models/Order.js';
 import TableBooking from '../models/TableBooking.js';
 
-dotenv.config();
+dotenv.config({ path: new URL('../.env', import.meta.url).pathname });
 
 const sampleBreweries = [
   {
@@ -127,7 +127,10 @@ const sampleBreweries = [
 
 const seedData = async () => {
   try {
-    const mongoUri = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/hungrybeer';
+    const mongoUri =
+      process.env.MONGO_URI ||
+      process.env.MONGODB_URI ||
+      'mongodb://127.0.0.1:27017/hungrybeer';
     await mongoose.connect(mongoUri);
     console.log('Connected to MongoDB for seeding');
 
