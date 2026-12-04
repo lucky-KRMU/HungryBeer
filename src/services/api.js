@@ -1,6 +1,6 @@
 const API_BASE =
   import.meta.env.VITE_API_URL ||
-  (import.meta.env.PROD ? '/api' : 'http://localhost:5001/api');
+  (import.meta.env.PROD ? 'https://hungrybeer.onrender.com/api' : 'http://localhost:5001/api');
 
 const getToken = () => localStorage.getItem('hungrybeer_token');
 
