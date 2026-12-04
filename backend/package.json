@@ -5,6 +5,7 @@
   "main": "server.js",
   "type": "module",
   "scripts": {
+    "build": "node --check app.js && node --check server.js",
     "start": "node server.js",
     "dev": "node --watch server.js",
     "seed": "node data/seedData.js"
