@@ -179,6 +179,9 @@ export default function SellerDashboard({ user, onLogout, theme, setTheme }) {
     if (target?._id) {
       const res = await api.seller.updateOrderStatus(target._id, newStatus);
       if (!res.success) return;
+      api.seller.getAnalytics().then((aRes) => {
+        if (aRes.success && aRes.data) setAnalytics(aRes.data);
+      });
     }
     setOrders(prev => prev.map(o => (o.id === orderId || o._id === orderId) ? { ...o, status: newStatus } : o));
   };
@@ -390,14 +393,14 @@ export default function SellerDashboard({ user, onLogout, theme, setTheme }) {
                   </div>
 
                   {/* Actions Bar */}
-                  <div className="mt-4 pt-3 border-t border-zinc-800 flex items-center justify-between gap-2">
+                  <div className="mt-4 pt-3 border-t border-zinc-800 flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-black text-amber-400">Total: ₹{order.total}</span>
                     
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
                       {order.status === 'Placed' && (
                         <button
                           onClick={() => handleUpdateOrderStatus(order.id, 'Accepted')}
-                          className="px-3 py-1 bg-amber-400 text-black font-extrabold text-xs rounded-lg hover:bg-amber-300"
+                          className="px-2.5 py-1 bg-amber-400 text-black font-extrabold text-xs rounded-lg hover:bg-amber-300 transition-colors"
                         >
                           Accept
                         </button>
@@ -405,24 +408,31 @@ export default function SellerDashboard({ user, onLogout, theme, setTheme }) {
                       {order.status === 'Accepted' && (
                         <button
                           onClick={() => handleUpdateOrderStatus(order.id, 'Preparing')}
-                          className="px-3 py-1 bg-amber-500 text-black font-extrabold text-xs rounded-lg hover:bg-amber-400"
+                          className="px-2.5 py-1 bg-amber-500 text-black font-extrabold text-xs rounded-lg hover:bg-amber-400 transition-colors"
                         >
                           Start Prep
                         </button>
                       )}
-                      {order.status === 'Preparing' && (
+                      {order.status !== 'Delivered' && order.status !== 'Cancelled' ? (
                         <button
                           onClick={() => handleUpdateOrderStatus(order.id, 'Delivered')}
-                          className="px-3 py-1 bg-emerald-500 text-black font-extrabold text-xs rounded-lg hover:bg-emerald-400"
+                          className="px-2.5 py-1 bg-emerald-500 text-black font-extrabold text-xs rounded-lg hover:bg-emerald-400 transition-colors flex items-center gap-1"
                         >
-                          Mark Delivered
+                          <Check className="w-3 h-3" /> Mark Completed
                         </button>
-                      )}
-                      {order.status === 'Delivered' && (
-                        <span className="text-xs text-emerald-400 font-bold flex items-center gap-1">
-                          <CheckCircle2 className="w-3.5 h-3.5" /> Complete
-                        </span>
-                      )}
+                      ) : order.status === 'Delivered' ? (
+                        <>
+                          <span className="text-xs text-emerald-400 font-bold flex items-center gap-1">
+                            <CheckCircle2 className="w-3.5 h-3.5" /> Completed
+                          </span>
+                          <button
+                            onClick={() => handleUpdateOrderStatus(order.id, 'Preparing')}
+                            className="px-2 py-1 bg-zinc-800 text-zinc-300 hover:text-white font-bold text-[11px] rounded-lg border border-zinc-700 transition-colors"
+                          >
+                            Reopen
+                          </button>
+                        </>
+                      ) : null}
                     </div>
                   </div>
                 </div>

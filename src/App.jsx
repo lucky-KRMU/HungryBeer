@@ -62,6 +62,7 @@ export default function App() {
   const [restaurants, setRestaurants] = useState(RESTAURANTS);
 
   useEffect(() => {
+    if (currentPage !== 'home') return;
     const loadRestaurants = async () => {
       const res = await api.buyer.getRestaurants();
       if (res.success && Array.isArray(res.data) && res.data.length > 0) {
@@ -69,13 +70,15 @@ export default function App() {
           ...r,
           id: r._id || r.id,
           reviewsCount: r.reviewsCount || (r.numReviews ? `${r.numReviews}+` : '100+'),
-          menu: Array.isArray(r.menu) ? r.menu : []
+          menu: Array.isArray(r.menu)
+            ? r.menu.map((m) => ({ ...m, id: m._id || m.id }))
+            : []
         }));
         setRestaurants(normalized);
       }
     };
     loadRestaurants();
-  }, []);
+  }, [currentPage]);
 
   // Navigation & Location
   const [activeTab, setActiveTab] = useState('delivery'); // 'delivery' | 'dining' | 'nightlife'

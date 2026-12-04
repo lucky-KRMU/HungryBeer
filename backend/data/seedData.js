@@ -4,6 +4,7 @@ import User from '../models/User.js';
 import Restaurant from '../models/Restaurant.js';
 import MenuItem from '../models/MenuItem.js';
 import Order from '../models/Order.js';
+import TableBooking from '../models/TableBooking.js';
 
 dotenv.config();
 
@@ -134,6 +135,7 @@ const seedData = async () => {
     await Restaurant.deleteMany();
     await MenuItem.deleteMany();
     await Order.deleteMany();
+    await TableBooking.deleteMany();
 
     const buyer = await User.create({
       name: 'Rohan Sharma (Buyer)',
@@ -162,10 +164,81 @@ const seedData = async () => {
         sellerId: seller._id
       });
 
+      const createdItems = [];
       for (const item of menu) {
-        await MenuItem.create({
+        const created = await MenuItem.create({
           ...item,
           restaurantId: restaurant._id
+        });
+        createdItems.push(created);
+      }
+
+      if (createdItems.length >= 2) {
+        await Order.create([
+          {
+            orderId: `HB-${Math.floor(100000 + Math.random() * 900000)}`,
+            buyerId: buyer._id,
+            sellerId: seller._id,
+            restaurantId: restaurant._id,
+            restaurantName: restaurant.name,
+            items: [
+              {
+                menuItemId: createdItems[0]._id,
+                name: createdItems[0].name,
+                price: createdItems[0].price,
+                quantity: 2,
+                isVeg: createdItems[0].isVeg,
+                isBeer: createdItems[0].isBeer
+              }
+            ],
+            itemTotal: createdItems[0].price * 2,
+            deliveryFee: 0,
+            packagingFee: 10,
+            taxes: Math.round(createdItems[0].price * 2 * 0.05),
+            grandTotal: createdItems[0].price * 2 + 10 + Math.round(createdItems[0].price * 2 * 0.05),
+            deliveryAddress: 'Apartment 4B, Emerald Heights, Ring Road',
+            orderStatus: 'Placed',
+            paymentMethod: 'UPI',
+            paymentStatus: 'Completed'
+          },
+          {
+            orderId: `HB-${Math.floor(100000 + Math.random() * 900000)}`,
+            buyerId: buyer._id,
+            sellerId: seller._id,
+            restaurantId: restaurant._id,
+            restaurantName: restaurant.name,
+            items: [
+              {
+                menuItemId: createdItems[1]._id,
+                name: createdItems[1].name,
+                price: createdItems[1].price,
+                quantity: 1,
+                isVeg: createdItems[1].isVeg,
+                isBeer: createdItems[1].isBeer
+              }
+            ],
+            itemTotal: createdItems[1].price,
+            deliveryFee: 40,
+            packagingFee: 10,
+            taxes: Math.round(createdItems[1].price * 0.05),
+            grandTotal: createdItems[1].price + 50 + Math.round(createdItems[1].price * 0.05),
+            deliveryAddress: 'Villa 12, Palm Meadows, Indiranagar',
+            orderStatus: 'Delivered',
+            paymentMethod: 'Credit/Debit Card',
+            paymentStatus: 'Completed'
+          }
+        ]);
+
+        await TableBooking.create({
+          bookingCode: `HB-TBL-${Math.floor(100000 + Math.random() * 900000)}`,
+          buyerId: buyer._id,
+          restaurantId: restaurant._id,
+          restaurantName: restaurant.name,
+          guestName: buyer.name,
+          guestPhone: buyer.phone,
+          numGuests: '4 Guests',
+          bookingDate: 'Today, 8:30 PM (Prime DJ Hour)',
+          status: 'Confirmed'
         });
       }
     }

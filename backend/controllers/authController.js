@@ -1,5 +1,8 @@
 import User from '../models/User.js';
 import Restaurant from '../models/Restaurant.js';
+import MenuItem from '../models/MenuItem.js';
+import Order from '../models/Order.js';
+import { seedSellerStarterData } from '../utils/seedSellerStarterData.js';
 
 export const registerUser = async (req, res, next) => {
   try {
@@ -41,15 +44,18 @@ export const registerUser = async (req, res, next) => {
 
     if (assignedRole === 'seller' && trimmedRestName) {
       try {
-        await Restaurant.create({
+        const restaurant = await Restaurant.create({
           sellerId: user._id,
           name: trimmedRestName,
           tagline: 'Craft Brews & Gourmet Bites',
           cuisines: ['Craft Beer', 'American', 'Continental', 'Bar Food'],
           priceForTwo: 1200,
           hasBeer: true,
-          isDining: true
+          isDining: true,
+          isExpress: true,
+          isOpen: true
         });
+        await seedSellerStarterData(restaurant, user._id);
       } catch (restErr) {
         console.warn('Failed to auto-create restaurant profile:', restErr.message);
       }
@@ -101,6 +107,34 @@ export const loginUser = async (req, res, next) => {
         success: false,
         message: 'Invalid email or password.'
       });
+    }
+
+    if (user.role === 'seller') {
+      try {
+        let restaurant = await Restaurant.findOne({ sellerId: user._id });
+        if (!restaurant) {
+          restaurant = await Restaurant.create({
+            sellerId: user._id,
+            name: user.restaurantName || `${user.name}'s Taproom`,
+            tagline: 'Craft Brews & Gourmet Bites',
+            cuisines: ['Craft Beer', 'American', 'Continental', 'Bar Food'],
+            priceForTwo: 1200,
+            hasBeer: true,
+            isDining: true,
+            isExpress: true,
+            isOpen: true
+          });
+        }
+        const [menuCount, orderCount] = await Promise.all([
+          MenuItem.countDocuments({ restaurantId: restaurant._id }),
+          Order.countDocuments({ restaurantId: restaurant._id })
+        ]);
+        if (menuCount === 0 && orderCount === 0) {
+          await seedSellerStarterData(restaurant, user._id);
+        }
+      } catch (seedErr) {
+        console.warn('Failed to ensure seller starter data:', seedErr.message);
+      }
     }
 
     const token = user.getSignedJwtToken();

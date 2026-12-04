@@ -39,17 +39,36 @@ export const getAllRestaurants = async (req, res, next) => {
       ];
     }
 
-    let sortOptions = { rating: -1, createdAt: -1 };
+    let sortOptions = { createdAt: -1, rating: -1 };
     if (sortBy === 'rating') sortOptions = { rating: -1 };
     if (sortBy === 'cost_asc') sortOptions = { priceForTwo: 1 };
     if (sortBy === 'cost_desc') sortOptions = { priceForTwo: -1 };
 
     const restaurants = await Restaurant.find(query).sort(sortOptions);
+    const restaurantIds = restaurants.map((r) => r._id);
+    const allMenuItems = await MenuItem.find({
+      restaurantId: { $in: restaurantIds },
+      inStock: true
+    }).sort({ category: 1, isBestseller: -1 });
+
+    const menuByRestaurant = new Map();
+    for (const item of allMenuItems) {
+      const key = item.restaurantId.toString();
+      if (!menuByRestaurant.has(key)) {
+        menuByRestaurant.set(key, []);
+      }
+      menuByRestaurant.get(key).push(item);
+    }
+
+    const data = restaurants.map((r) => ({
+      ...r.toObject(),
+      menu: menuByRestaurant.get(r._id.toString()) || []
+    }));
 
     res.status(200).json({
       success: true,
-      count: restaurants.length,
-      data: restaurants
+      count: data.length,
+      data
     });
   } catch (error) {
     next(error);

@@ -32,7 +32,7 @@ export const getSellerOrders = async (req, res, next) => {
 export const updateOrderStatus = async (req, res, next) => {
   try {
     const { status } = req.body;
-    const allowed = ['Accepted', 'Preparing', 'Out for Delivery', 'Delivered', 'Cancelled'];
+    const allowed = ['Placed', 'Accepted', 'Preparing', 'Out for Delivery', 'Delivered', 'Cancelled'];
 
     if (!allowed.includes(status)) {
       return res.status(400).json({
