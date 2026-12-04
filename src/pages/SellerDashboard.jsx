@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { api } from '../services/api';
 import { 
   Beer, 
   Store, 
@@ -25,8 +26,16 @@ import ThemeSwitcher from '../components/ThemeSwitcher';
 export default function SellerDashboard({ user, onLogout, theme, setTheme }) {
   const [activeTab, setActiveTab] = useState('orders'); // 'orders' | 'menu' | 'tables' | 'analytics' | 'profile'
   const [isOpen, setIsOpen] = useState(true);
+  const [restaurantInfo, setRestaurantInfo] = useState(null);
+  const [analytics, setAnalytics] = useState({
+    totalRevenue: 48920,
+    completedOrders: 142,
+    totalBookings: 68,
+    averageRating: 4.8,
+    numReviews: 240
+  });
 
-  // Simulated initial seller orders
+  // Simulated initial seller orders (replaced by live backend data when available)
   const [orders, setOrders] = useState([
     {
       id: 'HB-94821',
@@ -94,35 +103,134 @@ export default function SellerDashboard({ user, onLogout, theme, setTheme }) {
     isVeg: true
   });
 
-  const handleUpdateOrderStatus = (orderId, newStatus) => {
-    setOrders(prev => prev.map(o => o.id === orderId ? { ...o, status: newStatus } : o));
-  };
+  useEffect(() => {
+    const loadSellerData = async () => {
+      const [restRes, ordersRes, menuRes, tablesRes, analyticsRes] = await Promise.all([
+        api.seller.getRestaurant(),
+        api.seller.getOrders(),
+        api.seller.getMenu(),
+        api.seller.getTableBookings(),
+        api.seller.getAnalytics()
+      ]);
 
-  const handleToggleStock = (itemId) => {
-    setMenuItems(prev => prev.map(item => item.id === itemId ? { ...item, inStock: !item.inStock } : item));
-  };
+      if (restRes.success && restRes.data) {
+        setRestaurantInfo(restRes.data);
+        setIsOpen(restRes.data.isOpen ?? true);
+      }
 
-  const handleDeleteItem = (itemId) => {
-    if (window.confirm('Are you sure you want to delete this menu item?')) {
-      setMenuItems(prev => prev.filter(item => item.id !== itemId));
+      if (ordersRes.success && Array.isArray(ordersRes.data)) {
+        setOrders(
+          ordersRes.data.map((o) => ({
+            _id: o._id,
+            id: o.orderId || o._id,
+            buyerName: o.buyerId?.name || 'HungryBeer Customer',
+            buyerPhone: o.buyerId?.phone || '',
+            items: o.items || [],
+            total: o.grandTotal ?? o.itemTotal ?? 0,
+            status: o.orderStatus || 'Placed',
+            address: o.deliveryAddress || 'Customer Address',
+            time: o.createdAt ? new Date(o.createdAt).toLocaleString() : 'Just now'
+          }))
+        );
+      }
+
+      if (menuRes.success && Array.isArray(menuRes.data)) {
+        setMenuItems(
+          menuRes.data.map((m) => ({
+            ...m,
+            id: m._id || m.id
+          }))
+        );
+      }
+
+      if (tablesRes.success && Array.isArray(tablesRes.data)) {
+        setTableBookings(
+          tablesRes.data.map((b) => ({
+            _id: b._id,
+            id: b.bookingCode || b._id,
+            guestName: b.guestName,
+            phone: b.guestPhone,
+            guests: b.numGuests,
+            time: b.bookingDate,
+            status: b.status
+          }))
+        );
+      }
+
+      if (analyticsRes.success && analyticsRes.data) {
+        setAnalytics(analyticsRes.data);
+      }
+    };
+
+    loadSellerData();
+  }, []);
+
+  const handleToggleOpenStatus = async () => {
+    const res = await api.seller.toggleOpenStatus();
+    if (res.success && typeof res.isOpen === 'boolean') {
+      setIsOpen(res.isOpen);
+    } else {
+      setIsOpen((prev) => !prev);
     }
   };
 
-  const handleAddMenuItem = (e) => {
+  const handleUpdateOrderStatus = async (orderId, newStatus) => {
+    const target = orders.find((o) => o.id === orderId || o._id === orderId);
+    if (target?._id) {
+      const res = await api.seller.updateOrderStatus(target._id, newStatus);
+      if (!res.success) return;
+    }
+    setOrders(prev => prev.map(o => (o.id === orderId || o._id === orderId) ? { ...o, status: newStatus } : o));
+  };
+
+  const handleToggleStock = async (itemId) => {
+    const target = menuItems.find((m) => m.id === itemId || m._id === itemId);
+    if (target?._id) {
+      const res = await api.seller.toggleItemStock(target._id);
+      if (!res.success) return;
+    }
+    setMenuItems(prev => prev.map(item => (item.id === itemId || item._id === itemId) ? { ...item, inStock: !item.inStock } : item));
+  };
+
+  const handleDeleteItem = async (itemId) => {
+    if (window.confirm('Are you sure you want to delete this menu item?')) {
+      const target = menuItems.find((m) => m.id === itemId || m._id === itemId);
+      if (target?._id) {
+        const res = await api.seller.deleteMenuItem(target._id);
+        if (!res.success) return;
+      }
+      setMenuItems(prev => prev.filter(item => item.id !== itemId && item._id !== itemId));
+    }
+  };
+
+  const handleAddMenuItem = async (e) => {
     e.preventDefault();
     if (!newItem.name || !newItem.price) return;
-    setMenuItems(prev => [
-      ...prev,
-      {
-        id: Date.now(),
-        name: newItem.name,
-        category: newItem.category,
-        price: Number(newItem.price),
-        isVeg: newItem.isVeg,
-        isBeer: newItem.isBeer,
-        inStock: true
-      }
-    ]);
+
+    const res = await api.seller.addMenuItem({
+      name: newItem.name,
+      category: newItem.category,
+      price: Number(newItem.price),
+      isVeg: newItem.isVeg,
+      isBeer: newItem.isBeer
+    });
+
+    if (res.success && res.data) {
+      setMenuItems((prev) => [{ ...res.data, id: res.data._id || res.data.id }, ...prev]);
+    } else {
+      setMenuItems(prev => [
+        ...prev,
+        {
+          id: Date.now(),
+          name: newItem.name,
+          category: newItem.category,
+          price: Number(newItem.price),
+          isVeg: newItem.isVeg,
+          isBeer: newItem.isBeer,
+          inStock: true
+        }
+      ]);
+    }
     setShowAddItemModal(false);
     setNewItem({ name: '', category: 'Signature Brews', price: '', isBeer: true, isVeg: true });
   };
@@ -139,7 +247,7 @@ export default function SellerDashboard({ user, onLogout, theme, setTheme }) {
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <span className="font-black text-sm sm:text-base text-white font-['Cabinet_Grotesk',sans-serif] truncate">
-                {user?.restaurantName || 'The Hoppy Keg Taproom'}
+                {restaurantInfo?.name || user?.restaurantName || 'The Hoppy Keg Taproom'}
               </span>
               <span className="hidden sm:inline-block text-[10px] bg-amber-400/20 text-amber-400 font-extrabold px-2 py-0.5 rounded-full border border-amber-500/30 shrink-0">
                 Seller Portal
@@ -156,7 +264,7 @@ export default function SellerDashboard({ user, onLogout, theme, setTheme }) {
           <ThemeSwitcher theme={theme} setTheme={setTheme} />
 
           <button
-            onClick={() => setIsOpen(!isOpen)}
+            onClick={handleToggleOpenStatus}
             className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-black transition-all ${
               isOpen 
                 ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40' 
@@ -474,28 +582,28 @@ export default function SellerDashboard({ user, onLogout, theme, setTheme }) {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="p-5 rounded-2xl bg-zinc-900 border border-zinc-800">
                 <div className="text-xs font-bold text-zinc-400 uppercase tracking-wider">Total Sales Revenue</div>
-                <div className="text-3xl font-black text-amber-400 mt-1">₹48,920</div>
-                <div className="text-[11px] text-emerald-400 mt-1 font-semibold">+18.5% this week</div>
+                <div className="text-3xl font-black text-amber-400 mt-1">₹{(analytics.totalRevenue ?? 0).toLocaleString()}</div>
+                <div className="text-[11px] text-emerald-400 mt-1 font-semibold">Live taproom sales</div>
               </div>
 
               <div className="p-5 rounded-2xl bg-zinc-900 border border-zinc-800">
                 <div className="text-xs font-bold text-zinc-400 uppercase tracking-wider">Completed Orders</div>
-                <div className="text-3xl font-black text-white mt-1">142</div>
+                <div className="text-3xl font-black text-white mt-1">{analytics.completedOrders ?? 0}</div>
                 <div className="text-[11px] text-zinc-400 mt-1">Express Avg: 24 mins</div>
               </div>
 
               <div className="p-5 rounded-2xl bg-zinc-900 border border-zinc-800">
-                <div className="text-xs font-bold text-zinc-400 uppercase tracking-wider">Table Guests Served</div>
-                <div className="text-3xl font-black text-white mt-1">68</div>
-                <div className="text-[11px] text-zinc-400 mt-1">Weekend tables 95% full</div>
+                <div className="text-xs font-bold text-zinc-400 uppercase tracking-wider">Table Reservations</div>
+                <div className="text-3xl font-black text-white mt-1">{analytics.totalBookings ?? 0}</div>
+                <div className="text-[11px] text-zinc-400 mt-1">Active brewery bookings</div>
               </div>
 
               <div className="p-5 rounded-2xl bg-zinc-900 border border-zinc-800">
                 <div className="text-xs font-bold text-zinc-400 uppercase tracking-wider">Customer Rating</div>
                 <div className="text-3xl font-black text-emerald-400 mt-1 flex items-center gap-1">
-                  4.8 <Star className="w-5 h-5 fill-current" />
+                  {analytics.averageRating ?? 4.8} <Star className="w-5 h-5 fill-current" />
                 </div>
-                <div className="text-[11px] text-zinc-400 mt-1">Based on 240+ reviews</div>
+                <div className="text-[11px] text-zinc-400 mt-1">Based on {analytics.numReviews ?? 0} reviews</div>
               </div>
             </div>
           </div>

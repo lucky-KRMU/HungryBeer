@@ -66,7 +66,7 @@ export default function OrderSuccessModal({ orderDetails, onClose, restaurant })
           Cheers! Your Feast is on the Way
         </h3>
         <p className="text-xs text-zinc-400 mt-1">
-          Order ID: <span className="font-mono text-amber-400 font-bold">#HB-{Math.floor(100000 + Math.random() * 900000)}</span> • Total Paid: <span className="text-white font-bold">₹{orderDetails.grandTotal}</span>
+          Order ID: <span className="font-mono text-amber-400 font-bold">#{orderDetails.orderId || `HB-${Math.floor(100000 + Math.random() * 900000)}`}</span> • Total Paid: <span className="text-white font-bold">₹{orderDetails.grandTotal}</span>
         </p>
 
         {/* Live Delivery Progress */}

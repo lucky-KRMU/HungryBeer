@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { api } from '../services/api';
 import { 
   X, 
   Star, 
@@ -21,33 +22,85 @@ export default function RestaurantModal({
   onClose,
   cartItems,
   onAddToCart,
-  onUpdateQuantity
+  onUpdateQuantity,
+  user,
+  onRequireAuth
 }) {
   const [activeTab, setActiveTab] = useState('menu'); // 'menu' | 'book'
   const [selectedCategory, setSelectedCategory] = useState('All');
+  const [menuList, setMenuList] = useState(restaurant?.menu || []);
   
   // Table Booking State
   const [bookingDate, setBookingDate] = useState('Today, 8:00 PM');
   const [guests, setGuests] = useState('2 Guests');
   const [specialRequest, setSpecialRequest] = useState('');
   const [bookingConfirmed, setBookingConfirmed] = useState(false);
+  const [bookingCode, setBookingCode] = useState('');
+  const [bookingLoading, setBookingLoading] = useState(false);
+  const [bookingError, setBookingError] = useState('');
+
+  useEffect(() => {
+    setMenuList(restaurant?.menu || []);
+    setSelectedCategory('All');
+    setBookingConfirmed(false);
+    setBookingError('');
+
+    const isMongoId = restaurant?._id && /^[a-f\d]{24}$/i.test(restaurant._id);
+    if (isMongoId && (!restaurant.menu || restaurant.menu.length === 0)) {
+      api.buyer.getRestaurantById(restaurant._id).then((res) => {
+        if (res.success && Array.isArray(res.data?.menu)) {
+          setMenuList(res.data.menu.map((m) => ({ ...m, id: m._id || m.id })));
+        }
+      });
+    }
+  }, [restaurant]);
 
   if (!restaurant) return null;
 
   // Extract unique categories from restaurant menu
-  const categories = ['All', ...new Set(restaurant.menu.map(item => item.category))];
+  const categories = ['All', ...new Set(menuList.map(item => item.category))];
 
   const filteredMenuItems = selectedCategory === 'All'
-    ? restaurant.menu
-    : restaurant.menu.filter(item => item.category === selectedCategory);
+    ? menuList
+    : menuList.filter(item => item.category === selectedCategory);
 
   const getItemCartQty = (itemId) => {
-    const found = cartItems.find(ci => ci.id === itemId);
+    const found = cartItems.find(ci => (ci.id || ci._id) === itemId);
     return found ? found.quantity : 0;
   };
 
-  const handleBookTable = (e) => {
+  const handleBookTable = async (e) => {
     e.preventDefault();
+    setBookingError('');
+
+    if (!user) {
+      onRequireAuth?.('login');
+      return;
+    }
+
+    const isMongoId = restaurant?._id && /^[a-f\d]{24}$/i.test(restaurant._id);
+    if (isMongoId) {
+      setBookingLoading(true);
+      const res = await api.buyer.bookTable({
+        restaurantId: restaurant._id,
+        guestName: user.name || 'HungryBeer Guest',
+        guestPhone: user.phone || '9876543210',
+        guestEmail: user.email,
+        numGuests: guests,
+        bookingDate,
+        specialRequests: specialRequest
+      });
+      setBookingLoading(false);
+
+      if (!res.success) {
+        setBookingError(res.message || 'Could not reserve table. Please try again.');
+        return;
+      }
+      setBookingCode(res.data?.bookingCode || '');
+    } else {
+      setBookingCode(`HB-TBL-${Math.floor(100000 + Math.random() * 900000)}`);
+    }
+
     setBookingConfirmed(true);
   };
 
@@ -139,7 +192,7 @@ export default function RestaurantModal({
                 : 'border-transparent text-zinc-400 hover:text-white'
             }`}
           >
-            Order Food & Brews Online ({restaurant.menu.length})
+            Order Food & Brews Online ({menuList.length})
           </button>
           <button
             onClick={() => setActiveTab('book')}
@@ -286,7 +339,7 @@ export default function RestaurantModal({
                     <strong className="text-amber-400">{bookingDate}</strong> is confirmed.
                   </p>
                   <p className="text-xs text-zinc-400 mt-1">
-                    Booking ID: <span className="font-mono text-zinc-200">HB-TBL-{Math.floor(100000 + Math.random() * 900000)}</span>
+                    Booking ID: <span className="font-mono text-zinc-200">{bookingCode || `HB-TBL-${Math.floor(100000 + Math.random() * 900000)}`}</span>
                   </p>
 
                   <div className="mt-6 flex flex-col sm:flex-row justify-center gap-3">
@@ -368,11 +421,18 @@ export default function RestaurantModal({
                     <span>Free reservation • Complimentary house brew sample upon arrival with HungryBeer booking.</span>
                   </div>
 
+                  {bookingError && (
+                    <div className="p-2.5 rounded-xl bg-red-950/60 border border-red-700/60 text-red-300 text-xs font-semibold">
+                      {bookingError}
+                    </div>
+                  )}
+
                   <button
                     type="submit"
-                    className="w-full py-3 rounded-xl bg-gradient-to-r from-amber-400 via-amber-500 to-red-600 text-black font-black text-sm uppercase tracking-wider hover:from-amber-300 hover:to-red-500 shadow-lg shadow-amber-500/20 active:scale-[0.99] transition-all"
+                    disabled={bookingLoading}
+                    className="w-full py-3 rounded-xl bg-gradient-to-r from-amber-400 via-amber-500 to-red-600 text-black font-black text-sm uppercase tracking-wider hover:from-amber-300 hover:to-red-500 shadow-lg shadow-amber-500/20 active:scale-[0.99] transition-all disabled:opacity-60"
                   >
-                    Confirm Table Booking
+                    {bookingLoading ? 'Reserving...' : user ? 'Confirm Table Booking' : 'Log In to Reserve Table'}
                   </button>
                 </form>
               )}

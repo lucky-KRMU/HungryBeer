@@ -15,7 +15,9 @@ export const getSellerOrders = async (req, res, next) => {
     const query = { restaurantId: restaurant._id };
     if (status) query.orderStatus = status;
 
-    const orders = await Order.find(query).sort({ createdAt: -1 });
+    const orders = await Order.find(query)
+      .populate('buyerId', 'name phone email')
+      .sort({ createdAt: -1 });
 
     res.status(200).json({
       success: true,

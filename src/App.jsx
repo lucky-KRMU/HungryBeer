@@ -58,6 +58,25 @@ export default function App() {
     fetchUser();
   }, []);
 
+  // Restaurants loaded from backend API (falls back to mockData if backend/DB is offline)
+  const [restaurants, setRestaurants] = useState(RESTAURANTS);
+
+  useEffect(() => {
+    const loadRestaurants = async () => {
+      const res = await api.buyer.getRestaurants();
+      if (res.success && Array.isArray(res.data) && res.data.length > 0) {
+        const normalized = res.data.map((r) => ({
+          ...r,
+          id: r._id || r.id,
+          reviewsCount: r.reviewsCount || (r.numReviews ? `${r.numReviews}+` : '100+'),
+          menu: Array.isArray(r.menu) ? r.menu : []
+        }));
+        setRestaurants(normalized);
+      }
+    };
+    loadRestaurants();
+  }, []);
+
   // Navigation & Location
   const [activeTab, setActiveTab] = useState('delivery'); // 'delivery' | 'dining' | 'nightlife'
   const [currentLocation, setCurrentLocation] = useState(LOCATIONS[0]);
@@ -162,14 +181,42 @@ export default function App() {
     setCartItems([]);
   };
 
-  const handleCheckout = (details) => {
+  const handleCheckout = async (details) => {
     if (!user) {
       setIsCartOpen(false);
       setAuthModal({ isOpen: true, mode: 'login' });
       return;
     }
+
+    let createdOrderId = null;
+    const isMongoId = cartRestaurant?._id && /^[a-f\d]{24}$/i.test(cartRestaurant._id);
+
+    if (isMongoId) {
+      const res = await api.buyer.createOrder({
+        restaurantId: cartRestaurant._id,
+        items: cartItems.map((item) => ({
+          ...(item._id ? { menuItemId: item._id } : {}),
+          name: item.name,
+          price: item.price,
+          quantity: item.quantity,
+          isVeg: item.isVeg ?? true,
+          isBeer: item.isBeer ?? false
+        })),
+        deliveryAddress: user?.address?.street
+          ? `${user.address.street}, ${user.address.city || ''}`.trim()
+          : 'Apartment 4B, Emerald Heights, Central Ring Road',
+        deliveryNote: details.deliveryNote || '',
+        appliedCoupon: details.appliedCoupon?.code || '',
+        paymentMethod: 'UPI'
+      });
+
+      if (res.success && res.data) {
+        createdOrderId = res.data.orderId;
+      }
+    }
+
     setIsCartOpen(false);
-    setOrderSuccessData(details);
+    setOrderSuccessData({ ...details, orderId: createdOrderId });
     setCartItems([]);
   };
 
@@ -199,7 +246,7 @@ export default function App() {
 
   // Filtered & Sorted Restaurants
   const filteredRestaurants = useMemo(() => {
-    return RESTAURANTS.filter((rest) => {
+    return restaurants.filter((rest) => {
       // Tab check
       if (activeTab === 'dining' && !rest.isDining) return false;
       if (activeTab === 'nightlife' && !rest.isNightlife) return false;
@@ -253,6 +300,7 @@ export default function App() {
       return 0; // popularity / default
     });
   }, [
+    restaurants,
     activeTab,
     beerOnly,
     vegOnly,
@@ -461,6 +509,11 @@ export default function App() {
           cartItems={cartItems}
           onAddToCart={handleAddToCart}
           onUpdateQuantity={handleUpdateQuantity}
+          user={user}
+          onRequireAuth={(mode = 'login') => {
+            setSelectedRestaurant(null);
+            setAuthModal({ isOpen: true, mode });
+          }}
         />
       )}
 
