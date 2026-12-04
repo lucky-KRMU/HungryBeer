@@ -70,6 +70,7 @@ export const createOrder = async (req, res, next) => {
       deliveryAddress,
       deliveryNote: deliveryNote || '',
       orderStatus: 'Placed',
+      statusHistory: [{ status: 'Placed', updatedAt: new Date() }],
       paymentMethod: paymentMethod || 'UPI',
       paymentStatus: 'Completed'
     });
@@ -143,6 +144,7 @@ export const cancelOrder = async (req, res, next) => {
     }
 
     order.orderStatus = 'Cancelled';
+    order.statusHistory.push({ status: 'Cancelled', updatedAt: new Date() });
     await order.save();
 
     res.status(200).json({

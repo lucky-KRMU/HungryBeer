@@ -12,7 +12,7 @@ import {
   Sparkles
 } from 'lucide-react';
 
-export default function OrderSuccessModal({ orderDetails, onClose, restaurant }) {
+export default function OrderSuccessModal({ orderDetails, onClose, restaurant, onTrackOrder }) {
   const [step, setStep] = useState(1);
 
   useEffect(() => {
@@ -144,12 +144,22 @@ export default function OrderSuccessModal({ orderDetails, onClose, restaurant })
           </button>
         </div>
 
-        <button
-          onClick={onClose}
-          className="w-full py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-black text-xs uppercase tracking-wider shadow-lg shadow-amber-500/20 transition-all active:scale-95"
-        >
-          Track in Background & Browse More
-        </button>
+        <div className="flex flex-col sm:flex-row gap-2.5">
+          {onTrackOrder && (
+            <button
+              onClick={onTrackOrder}
+              className="flex-1 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-black text-xs uppercase tracking-wider shadow-lg shadow-amber-500/20 transition-all active:scale-95"
+            >
+              Track Live Order
+            </button>
+          )}
+          <button
+            onClick={onClose}
+            className="flex-1 py-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs uppercase tracking-wider border border-zinc-700 transition-all active:scale-95"
+          >
+            Browse More
+          </button>
+        </div>
       </div>
     </div>
   );

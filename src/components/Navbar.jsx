@@ -11,7 +11,8 @@ import {
   LogOut,
   Store,
   Heart,
-  LocateFixed
+  LocateFixed,
+  Clock
 } from 'lucide-react';
 import { LOCATIONS } from '../data/mockData';
 import ThemeSwitcher from './ThemeSwitcher';
@@ -26,6 +27,7 @@ export default function Navbar({
   onOpenAuth, 
   user, 
   onLogout,
+  onOpenOrders,
   theme,
   setTheme
 }) {
@@ -299,6 +301,18 @@ export default function Navbar({
               >
                 <Store className="w-3.5 h-3.5" />
                 <span>Seller Portal</span>
+              </button>
+            )}
+
+            {/* My Orders & Live Tracker Button — visible to logged-in buyers */}
+            {user && user?.role !== 'seller' && onOpenOrders && (
+              <button
+                onClick={onOpenOrders}
+                className="flex items-center gap-1.5 px-2.5 sm:px-3.5 py-2 sm:py-2.5 rounded-xl bg-zinc-800/90 hover:bg-zinc-700 text-gray-200 border border-zinc-700 hover:border-amber-400/50 transition-all duration-200"
+                title="Live Order Tracker & History"
+              >
+                <Clock className="w-4 h-4 sm:w-5 sm:h-5 text-amber-400" />
+                <span className="text-xs sm:text-sm font-semibold hidden sm:inline">Orders</span>
               </button>
             )}
 

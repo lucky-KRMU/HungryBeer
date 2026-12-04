@@ -10,6 +10,7 @@ import RestaurantModal from './components/RestaurantModal';
 import CartDrawer from './components/CartDrawer';
 import OrderSuccessModal from './components/OrderSuccessModal';
 import AuthModal from './components/AuthModal';
+import CustomerOrdersModal from './components/CustomerOrdersModal';
 import AuthPage from './pages/AuthPage';
 import SellerDashboard from './pages/SellerDashboard';
 import Footer from './components/Footer';
@@ -128,6 +129,8 @@ export default function App() {
   // Modals & Drawers
   const [selectedRestaurant, setSelectedRestaurant] = useState(null);
   const [isCartOpen, setIsCartOpen] = useState(false);
+  const [isOrdersOpen, setIsOrdersOpen] = useState(false);
+  const [ordersInitialTab, setOrdersInitialTab] = useState('tracker');
   const [authModal, setAuthModal] = useState({ isOpen: false, mode: 'login' });
   const [orderSuccessData, setOrderSuccessData] = useState(null);
 
@@ -375,6 +378,10 @@ export default function App() {
         setSearchQuery={setSearchQuery}
         cartCount={totalCartCount}
         onOpenCart={() => setIsCartOpen(true)}
+        onOpenOrders={() => {
+          setOrdersInitialTab('tracker');
+          setIsOrdersOpen(true);
+        }}
         onOpenAuth={(mode) => navigateTo(mode)}
         user={user}
         theme={theme}
@@ -542,8 +549,21 @@ export default function App() {
           orderDetails={orderSuccessData}
           onClose={() => setOrderSuccessData(null)}
           restaurant={cartRestaurant}
+          onTrackOrder={() => {
+            setOrderSuccessData(null);
+            setOrdersInitialTab('tracker');
+            setIsOrdersOpen(true);
+          }}
         />
       )}
+
+      {/* Customer Live Order Tracker & History Modal */}
+      <CustomerOrdersModal
+        isOpen={isOrdersOpen}
+        onClose={() => setIsOrdersOpen(false)}
+        initialTab={ordersInitialTab}
+        highlightOrderId={orderSuccessData?.orderId}
+      />
 
       {/* Auth Modal */}
       <AuthModal

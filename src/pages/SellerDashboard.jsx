@@ -18,7 +18,9 @@ import {
   Star,
   Check,
   X,
-  LogOut
+  LogOut,
+  History,
+  Bike
 } from 'lucide-react';
 
 import ThemeSwitcher from '../components/ThemeSwitcher';
@@ -163,6 +165,33 @@ export default function SellerDashboard({ user, onLogout, theme, setTheme }) {
     };
 
     loadSellerData();
+
+    const interval = setInterval(async () => {
+      const [ordersRes, analyticsRes] = await Promise.all([
+        api.seller.getOrders(),
+        api.seller.getAnalytics()
+      ]);
+      if (ordersRes.success && Array.isArray(ordersRes.data)) {
+        setOrders(
+          ordersRes.data.map((o) => ({
+            _id: o._id,
+            id: o.orderId || o._id,
+            buyerName: o.buyerId?.name || 'HungryBeer Customer',
+            buyerPhone: o.buyerId?.phone || '',
+            items: o.items || [],
+            total: o.grandTotal ?? o.itemTotal ?? 0,
+            status: o.orderStatus || 'Placed',
+            address: o.deliveryAddress || 'Customer Address',
+            time: o.createdAt ? new Date(o.createdAt).toLocaleString() : 'Just now'
+          }))
+        );
+      }
+      if (analyticsRes.success && analyticsRes.data) {
+        setAnalytics(analyticsRes.data);
+      }
+    }, 5000);
+
+    return () => clearInterval(interval);
   }, []);
 
   const handleToggleOpenStatus = async () => {
@@ -306,7 +335,19 @@ export default function SellerDashboard({ user, onLogout, theme, setTheme }) {
             }`}
           >
             <ShoppingBag className="w-4 h-4" />
-            <span>Live Kitchen Orders ({orders.filter(o => o.status !== 'Delivered').length})</span>
+            <span>Live Kitchen Orders ({orders.filter(o => !['Delivered', 'Cancelled'].includes(o.status)).length})</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('history')}
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all shrink-0 ${
+              activeTab === 'history'
+                ? 'bg-amber-400 text-black shadow-md shadow-amber-400/20'
+                : 'bg-zinc-900 text-zinc-300 hover:bg-zinc-800'
+            }`}
+          >
+            <History className="w-4 h-4" />
+            <span>Order History ({orders.filter(o => ['Delivered', 'Cancelled'].includes(o.status)).length})</span>
           </button>
 
           <button
@@ -357,7 +398,11 @@ export default function SellerDashboard({ user, onLogout, theme, setTheme }) {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {orders.map((order) => (
+              {orders.filter(o => !['Delivered', 'Cancelled'].includes(o.status)).length === 0 ? (
+                <div className="col-span-full py-12 text-center bg-zinc-900/60 border border-zinc-800 rounded-2xl p-6 text-xs text-zinc-400">
+                  All caught up! No active kitchen orders right now. Check the Order History tab for completed orders.
+                </div>
+              ) : orders.filter(o => !['Delivered', 'Cancelled'].includes(o.status)).map((order) => (
                 <div key={order.id} className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 flex flex-col justify-between">
                   <div>
                     <div className="flex items-center justify-between pb-3 border-b border-zinc-800">
@@ -369,7 +414,7 @@ export default function SellerDashboard({ user, onLogout, theme, setTheme }) {
                         order.status === 'Placed' ? 'bg-yellow-500/20 text-yellow-400' :
                         order.status === 'Accepted' ? 'bg-blue-500/20 text-blue-400' :
                         order.status === 'Preparing' ? 'bg-amber-500/20 text-amber-400' :
-                        order.status === 'Delivered' ? 'bg-emerald-500/20 text-emerald-400' :
+                        order.status === 'Out for Delivery' ? 'bg-purple-500/20 text-purple-400' :
                         'bg-zinc-800 text-zinc-300'
                       }`}>
                         {order.status}
@@ -413,27 +458,81 @@ export default function SellerDashboard({ user, onLogout, theme, setTheme }) {
                           Start Prep
                         </button>
                       )}
-                      {order.status !== 'Delivered' && order.status !== 'Cancelled' ? (
+                      {order.status === 'Preparing' && (
                         <button
-                          onClick={() => handleUpdateOrderStatus(order.id, 'Delivered')}
-                          className="px-2.5 py-1 bg-emerald-500 text-black font-extrabold text-xs rounded-lg hover:bg-emerald-400 transition-colors flex items-center gap-1"
+                          onClick={() => handleUpdateOrderStatus(order.id, 'Out for Delivery')}
+                          className="px-2.5 py-1 bg-purple-400 text-black font-extrabold text-xs rounded-lg hover:bg-purple-300 transition-colors flex items-center gap-1"
                         >
-                          <Check className="w-3 h-3" /> Mark Completed
+                          <Bike className="w-3 h-3" /> Dispatch
                         </button>
-                      ) : order.status === 'Delivered' ? (
-                        <>
-                          <span className="text-xs text-emerald-400 font-bold flex items-center gap-1">
-                            <CheckCircle2 className="w-3.5 h-3.5" /> Completed
-                          </span>
-                          <button
-                            onClick={() => handleUpdateOrderStatus(order.id, 'Preparing')}
-                            className="px-2 py-1 bg-zinc-800 text-zinc-300 hover:text-white font-bold text-[11px] rounded-lg border border-zinc-700 transition-colors"
-                          >
-                            Reopen
-                          </button>
-                        </>
-                      ) : null}
+                      )}
+                      <button
+                        onClick={() => handleUpdateOrderStatus(order.id, 'Delivered')}
+                        className="px-2.5 py-1 bg-emerald-500 text-black font-extrabold text-xs rounded-lg hover:bg-emerald-400 transition-colors flex items-center gap-1"
+                      >
+                        <Check className="w-3 h-3" /> Mark Completed
+                      </button>
                     </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Tab: Order History */}
+        {activeTab === 'history' && (
+          <div className="space-y-4">
+            <div>
+              <h3 className="text-xl font-black text-white font-['Cabinet_Grotesk',sans-serif]">Completed & Past Orders</h3>
+              <p className="text-xs text-zinc-400">Full history of delivered and cancelled orders</p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {orders.filter(o => ['Delivered', 'Cancelled'].includes(o.status)).length === 0 ? (
+                <div className="col-span-full py-12 text-center bg-zinc-900/60 border border-zinc-800 rounded-2xl p-6 text-xs text-zinc-400">
+                  No completed or cancelled orders yet.
+                </div>
+              ) : orders.filter(o => ['Delivered', 'Cancelled'].includes(o.status)).map((order) => (
+                <div key={order.id} className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center justify-between pb-3 border-b border-zinc-800">
+                      <div>
+                        <span className="font-mono text-xs font-black text-amber-400">#{order.id}</span>
+                        <div className="text-xs font-bold text-white mt-0.5">{order.buyerName}</div>
+                      </div>
+                      <span className={`text-[10px] font-black px-2 py-0.5 rounded uppercase tracking-wider ${
+                        order.status === 'Delivered' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-red-500/20 text-red-400'
+                      }`}>
+                        {order.status}
+                      </span>
+                    </div>
+
+                    <div className="py-3 space-y-1.5 text-xs">
+                      {order.items.map((item, i) => (
+                        <div key={i} className="flex justify-between text-zinc-300">
+                          <span>{item.quantity}x {item.name}</span>
+                          <span className="font-semibold text-white">₹{item.price * item.quantity}</span>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="pt-2 border-t border-zinc-800/80 text-[11px] text-zinc-400">
+                      <div>📍 {order.address}</div>
+                      <div>⏱️ {order.time}</div>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 pt-3 border-t border-zinc-800 flex items-center justify-between gap-2">
+                    <span className="text-xs font-black text-amber-400">Total: ₹{order.total}</span>
+                    {order.status === 'Delivered' && (
+                      <button
+                        onClick={() => handleUpdateOrderStatus(order.id, 'Preparing')}
+                        className="px-2.5 py-1 bg-zinc-800 text-zinc-300 hover:text-white font-bold text-[11px] rounded-lg border border-zinc-700 transition-colors"
+                      >
+                        Reopen Order
+                      </button>
+                    )}
                   </div>
                 </div>
               ))}

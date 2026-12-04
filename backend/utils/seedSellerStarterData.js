@@ -111,6 +111,7 @@ export const seedSellerStarterData = async (restaurant, sellerId, buyerUser = nu
       deliveryAddress: 'Apartment 4B, Emerald Heights, Ring Road',
       deliveryNote: 'Leave at security desk',
       orderStatus: 'Placed',
+      statusHistory: [{ status: 'Placed', updatedAt: new Date() }],
       paymentMethod: 'UPI',
       paymentStatus: 'Completed'
     },
@@ -147,6 +148,11 @@ export const seedSellerStarterData = async (restaurant, sellerId, buyerUser = nu
       deliveryAddress: 'Villa 12, Palm Meadows, Indiranagar',
       deliveryNote: 'Ring bell once',
       orderStatus: 'Preparing',
+      statusHistory: [
+        { status: 'Placed', updatedAt: new Date(Date.now() - 18 * 60000) },
+        { status: 'Accepted', updatedAt: new Date(Date.now() - 14 * 60000) },
+        { status: 'Preparing', updatedAt: new Date(Date.now() - 8 * 60000) }
+      ],
       paymentMethod: 'Credit/Debit Card',
       paymentStatus: 'Completed'
     },
@@ -175,6 +181,14 @@ export const seedSellerStarterData = async (restaurant, sellerId, buyerUser = nu
       deliveryAddress: 'Tower C, Cyber Gateway',
       deliveryNote: '',
       orderStatus: 'Delivered',
+      statusHistory: [
+        { status: 'Placed', updatedAt: new Date(Date.now() - 75 * 60000) },
+        { status: 'Accepted', updatedAt: new Date(Date.now() - 70 * 60000) },
+        { status: 'Preparing', updatedAt: new Date(Date.now() - 60 * 60000) },
+        { status: 'Out for Delivery', updatedAt: new Date(Date.now() - 40 * 60000) },
+        { status: 'Delivered', updatedAt: new Date(Date.now() - 20 * 60000) }
+      ],
+      deliveredAt: new Date(Date.now() - 20 * 60000),
       paymentMethod: 'UPI',
       paymentStatus: 'Completed'
     }

@@ -86,6 +86,15 @@ const OrderSchema = new mongoose.Schema(
       ],
       default: 'Placed'
     },
+    statusHistory: [
+      {
+        status: { type: String, required: true },
+        updatedAt: { type: Date, default: Date.now }
+      }
+    ],
+    deliveredAt: {
+      type: Date
+    },
     paymentMethod: {
       type: String,
       enum: ['COD', 'UPI', 'Credit/Debit Card', 'Net Banking'],

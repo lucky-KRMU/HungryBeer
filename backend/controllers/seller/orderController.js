@@ -50,6 +50,10 @@ export const updateOrderStatus = async (req, res, next) => {
     }
 
     order.orderStatus = status;
+    order.statusHistory.push({ status, updatedAt: new Date() });
+    if (status === 'Delivered') {
+      order.deliveredAt = new Date();
+    }
     await order.save();
 
     res.status(200).json({
