@@ -1,4 +1,4 @@
-# 🍺 HungryBeer - Full MERN Stack Platform
+# 🍺 HungryBeer - Full MERN Stack Platform [(Live Link)]('https://hungry-beer.vercel.app')
 
 **HungryBeer** is a full-stack MERN (MongoDB, Express, React, Node.js) platform built with **MVC (Model-View-Controller)** architecture in the backend and a responsive **Yellow, Black & Red** themed React frontend (with Dark, Light, and Valentine themes) celebrating craft brews, microbreweries, and gourmet pub food alongside classic delivery favorites.
 
